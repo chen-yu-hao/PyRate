@@ -1,0 +1,132 @@
+# Illustrative bimolecular H + HD -> H2 + D reaction-path calculation
+# Demonstrates v0.2.0 method = "all" (TST, CVT, CUS, muVT, US, equilibrium Kc, reverse rate)
+# combined with small-curvature tunneling (SCT / CD-SCSAG) and explicit isotopes.
+
+[calculation]
+name = "Illustrative bimolecular H + HD -> H2 + D (all variational methods + SCT)"
+temperatures_k = [250.0, 300.0, 500.0, 1000.0]
+method = "all"
+tunneling = "sct"
+standard_pressure_bar = 1.0
+rate_unit = "cm^3 molecule^-1 s^-1"
+mass_convention = "polyrate"
+
+[[reactants]]
+name = "H"
+electronic_energy_kj_mol = 0.0
+electronic_degeneracy = 2
+atoms = [
+  {symbol = "H", xyz = [0.0, 0.0, 0.0]},
+]
+
+[[reactants]]
+name = "HD"
+electronic_energy_kj_mol = 0.0
+symmetry_number = 1
+frequencies_cm1 = [3813.0]
+anharmonicities_cm1 = [91.6]
+atoms = [
+  {symbol = "H", xyz = [0.0, 0.0, -0.371]},
+  {symbol = "2H", xyz = [0.0, 0.0, 0.371]},
+]
+
+[[products]]
+name = "H2"
+electronic_energy_kj_mol = 0.0
+symmetry_number = 2
+frequencies_cm1 = [4401.0]
+anharmonicities_cm1 = [121.3]
+atoms = [
+  {symbol = "H", xyz = [0.0, 0.0, -0.371]},
+  {symbol = "H", xyz = [0.0, 0.0, 0.371]},
+]
+
+[[products]]
+name = "D"
+electronic_energy_kj_mol = 0.0
+electronic_degeneracy = 2
+atoms = [
+  {symbol = "2H", xyz = [0.0, 0.0, 0.0]},
+]
+
+[transition_state]
+name = "H--H--D saddle"
+electronic_energy_kj_mol = 41.0
+symmetry_number = 1
+rotor_type = "linear"
+frequencies_cm1 = [1765.0, 780.0, 780.0]
+imaginary_frequency_cm1 = 1380.0
+atoms = [
+  {symbol = "H", xyz = [0.0, 0.0, -0.930]},
+  {symbol = "H", xyz = [0.0, 0.0, 0.000]},
+  {symbol = "2H", xyz = [0.0, 0.0, 0.930]},
+]
+
+[path]
+coordinate_unit = "bohr"
+reduced_mass_amu = 1.007825
+
+[[path.points]]
+coordinate = -1.20
+name = "s=-1.20"
+rotor_type = "linear"
+electronic_energy_kj_mol = 16.0
+frequencies_cm1 = [3200.0, 340.0, 340.0]
+curvatures_bohr_inv = [0.42, 0.0, 0.0]
+atoms = [
+  {symbol = "H", xyz = [0.0, 0.0, -1.450]},
+  {symbol = "H", xyz = [0.0, 0.0, -0.100]},
+  {symbol = "2H", xyz = [0.0, 0.0, 0.650]},
+]
+
+[[path.points]]
+coordinate = -0.60
+name = "s=-0.60"
+rotor_type = "linear"
+electronic_energy_kj_mol = 32.5
+frequencies_cm1 = [2450.0, 610.0, 610.0]
+curvatures_bohr_inv = [0.95, 0.0, 0.0]
+atoms = [
+  {symbol = "H", xyz = [0.0, 0.0, -1.140]},
+  {symbol = "H", xyz = [0.0, 0.0, -0.040]},
+  {symbol = "2H", xyz = [0.0, 0.0, 0.800]},
+]
+
+[[path.points]]
+coordinate = 0.00
+name = "s=0.00"
+rotor_type = "linear"
+electronic_energy_kj_mol = 41.0
+frequencies_cm1 = [1765.0, 780.0, 780.0]
+curvatures_bohr_inv = [1.25, 0.0, 0.0]
+atoms = [
+  {symbol = "H", xyz = [0.0, 0.0, -0.930]},
+  {symbol = "H", xyz = [0.0, 0.0, 0.000]},
+  {symbol = "2H", xyz = [0.0, 0.0, 0.930]},
+]
+
+[[path.points]]
+coordinate = 0.60
+name = "s=+0.60"
+rotor_type = "linear"
+electronic_energy_kj_mol = 31.8
+frequencies_cm1 = [2650.0, 590.0, 590.0]
+curvatures_bohr_inv = [0.88, 0.0, 0.0]
+atoms = [
+  {symbol = "H", xyz = [0.0, 0.0, -0.790]},
+  {symbol = "H", xyz = [0.0, 0.0, 0.030]},
+  {symbol = "2H", xyz = [0.0, 0.0, 1.150]},
+]
+
+[[path.points]]
+coordinate = 1.20
+name = "s=+1.20"
+rotor_type = "linear"
+electronic_energy_kj_mol = 15.2
+frequencies_cm1 = [3680.0, 320.0, 320.0]
+curvatures_bohr_inv = [0.38, 0.0, 0.0]
+atoms = [
+  {symbol = "H", xyz = [0.0, 0.0, -0.650]},
+  {symbol = "H", xyz = [0.0, 0.0, 0.090]},
+  {symbol = "2H", xyz = [0.0, 0.0, 1.470]},
+]

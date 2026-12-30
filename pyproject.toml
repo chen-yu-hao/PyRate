@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,17 +8,35 @@ version = "0.2.0"
 description = "Readable Python/C++ reaction-rate toolkit targeting Polyrate-compatible workflows"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 authors = [
-  {name = "PyRate contributors"}
+  {name = "PyRate contributors"},
 ]
-keywords = ["chemical-kinetics", "transition-state-theory", "vtst", "tunneling"]
+keywords = [
+  "chemical-kinetics",
+  "computational-chemistry",
+  "polyrate",
+  "reaction-rates",
+  "transition-state-theory",
+  "tunneling",
+  "vtst",
+]
 classifiers = [
   "Development Status :: 3 - Alpha",
+  "Environment :: Console",
   "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
   "Programming Language :: C++",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Scientific/Engineering :: Chemistry",
+  "Topic :: Scientific/Engineering :: Physics",
+  "Typing :: Typed",
 ]
 dependencies = [
   "numpy>=1.24",
@@ -33,7 +51,10 @@ dev = ["ruff>=0.7", "mypy>=1.11", "build>=1.2"]
 pyrate = "pyrate.cli:main"
 
 [project.urls]
+Homepage = "https://github.com/chen-yu-hao/PyRate"
 Repository = "https://github.com/chen-yu-hao/PyRate"
+Documentation = "https://github.com/chen-yu-hao/PyRate/tree/main/docs"
+Issues = "https://github.com/chen-yu-hao/PyRate/issues"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -42,18 +63,59 @@ include-package-data = true
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+pyrate = ["py.typed", "*.pyi"]
+
 [tool.pytest.ini_options]
-addopts = "-ra"
+addopts = "-ra --strict-markers --strict-config"
 testpaths = ["tests"]
+markers = [
+  "reference_core: small distributable or generated Polyrate reference fixtures",
+  "reference_polyrate: requires a local POLYRATE_REFERENCE_ROOT distribution",
+  "slow: direct dynamics or dense energy/path grid tests",
+]
+
+[tool.coverage.run]
+source = ["pyrate"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+exclude_also = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  "if __name__ == .__main__.:",
+  "raise NotImplementedError",
+]
 
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+src = ["src", "tests", "tools"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["pyrate"]
 
 [tool.mypy]
 python_version = "3.10"
 strict = true
-packages = ["pyrate"]
+files = ["src/pyrate", "tests", "tools", "setup.py"]
+
+[[tool.mypy.overrides]]
+module = [
+  "setuptools",
+  "setuptools.*",
+  "distutils",
+  "distutils.*",
+  "tomli",
+  "tomllib",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["setup"]
+disallow_subclassing_any = false

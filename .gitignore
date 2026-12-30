@@ -10,10 +10,11 @@ dist/
 .venv/
 .pytest_cache/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
 .mypy_cache/
 .ruff_cache/
 .DS_Store
-reference/polyrate*/
-
+reference/
 wheelhouse/
