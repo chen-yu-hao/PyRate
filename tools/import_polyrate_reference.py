@@ -6,15 +6,18 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 # Permit execution from an uninstalled source checkout.
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
 
-from pyrate.legacy import LegacyParseError, load_legacy  # noqa: E402
+from pyrate.legacy import load_legacy  # noqa: E402
 from pyrate.reference import load_fu15_summary  # noqa: E402
 
 
@@ -45,7 +48,8 @@ def discover_inputs(root: Path) -> list[Path]:
 def build_manifest(root: Path) -> dict[str, Any]:
     outputs_by_stem: dict[str, list[Path]] = {}
     for output in root.rglob("*.fu15"):
-        outputs_by_stem.setdefault(output.stem.lower(), []).append(output)
+        if output.is_file():
+            outputs_by_stem.setdefault(output.stem.lower(), []).append(output)
 
     cases: list[dict[str, Any]] = []
     for input_path in discover_inputs(root):
@@ -68,7 +72,7 @@ def build_manifest(root: Path) -> dict[str, Any]:
                     "parse_warnings": list(document.compatibility_warnings()),
                 }
             )
-        except (OSError, UnicodeError, LegacyParseError) as exc:
+        except (OSError, ValueError) as exc:
             case["parse_error"] = str(exc)
 
         outputs = outputs_by_stem.get(input_path.stem.lower(), [])
@@ -86,9 +90,12 @@ def build_manifest(root: Path) -> dict[str, Any]:
                         "unit": table.unit,
                         "columns": list(table.columns),
                         "temperatures_k": [row.temperature_k for row in table.rows],
-                        "values": [list(row.values) for row in table.rows],
+                        "values": [
+                            [val if math.isfinite(val) else None for val in row.values]
+                            for row in table.rows
+                        ],
                     }
-                except ValueError as exc:
+                except (OSError, ValueError) as exc:
                     case["fu15_parse_error"] = str(exc)
         cases.append(case)
 
@@ -100,24 +107,36 @@ def build_manifest(root: Path) -> dict[str, Any]:
     }
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="extracted Polyrate distribution root")
     parser.add_argument(
         "--output", type=Path, default=Path("reference/manifest.json")
     )
-    args = parser.parse_args()
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
     root = args.root.resolve()
     if not root.is_dir():
-        parser.error(f"not a directory: {root}")
-    manifest = build_manifest(root)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    print(f"wrote {manifest['case_count']} cases to {args.output}")
+        sys.stderr.write(f"import error: not a directory: {root}\n")
+        return 2
+    try:
+        manifest = build_manifest(root)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+    except (OSError, ValueError) as exc:
+        sys.stderr.write(f"import error: {exc}\n")
+        return 2
+    sys.stdout.write(f"wrote {manifest['case_count']} cases to {args.output}\n")
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

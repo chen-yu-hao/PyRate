@@ -8,24 +8,26 @@ PyRate 0.2 implements single-level harmonic/anharmonic/hindered-rotor thermodyna
 
 ## Basic run
 
-Run a Polyrate `.dat + .fu40` input (or compatible PyRate TOML input) and compare it directly against the Polyrate `fu15` reference output:
+Validate and run a Polyrate `.dat + .fu40` input (or compatible PyRate TOML input) and compare it directly against the Polyrate `fu15` reference output:
 
 ```bash
+pyrate validate /path/to/polyrate2023/testrun/ch5/ch5fu40tr5.dat \
+  --fu40 /path/to/polyrate2023/testrun/ch5/ch5fu40tr5.fu40
 pyrate run /path/to/polyrate2023/testrun/ch5/ch5fu40tr5.dat \
   --fu40 /path/to/polyrate2023/testrun/ch5/ch5fu40tr5.fu40 \
   --format json -o /tmp/pyrate.json
 python tools/compare_polyrate_rates.py \
   /path/to/polyrate2023/testrun/ch5/ch5fu40tr5.fu15 /tmp/pyrate.json \
-  --direction forward --rtol 0.01 --output /tmp/comparison.json
+  --direction forward --rtol 0.01 --atol 0.0 --output /tmp/comparison.json
 ```
 
-The tool parses all three Polyrate 2023 `.fu15` rate table header styles and merges multi-subtable continuation blocks (`CVT/COMT`, `CVT/mOMT`, etc.), matches temperatures within 0.001 K, converts supported first-order or second-order units to common SI values, compares mapped columns, and records any unmapped columns (such as `LCT` or `ICVT`).
+The tool parses all three Polyrate 2023 `.fu15` rate table header styles and merges multi-subtable continuation blocks (`CVT/COMT`, `CVT/mOMT`, etc.), matches temperatures within 0.001 K, converts supported first-order or second-order units to common SI values, compares mapped columns using both relative (`--rtol`) and absolute (`--atol`) tolerances, and records any unmapped columns (such as `LCT` or `ICVT`).
 
-Built-in column mappings automatically resolve:
-- Base variational methods: `TST` → `k_tst`, `CVT` → `k_cvt`, `CUS` → `k_cus`, `muVT`/`uVT` → `k_muvt`, `US` → `k_us`.
-- Tunneling-corrected columns (`<METHOD>/<TUNNEL>`): `/W`, `/ZCT`, `/MEPSAG`, `/SCT`, `/CD-SCSAG`, `/OMT`, `/COMT`, `/mOMT`, `/muOMT` when the PyRate run uses the matching tunneling method (or override via `--column <REF>=<FIELD>`). Note that PyRate's `omt`/`comt`/`muomt` options only optimize over ZCT and SCT (LCT is not implemented), so they reduce to SCT and are not expected to reproduce Polyrate's `/COMT` or `/mOMT` columns when large-curvature tunneling matters.
+Built-in column mappings (`auto_column_map`) automatically resolve:
+- Base variational methods: `TST` → `k_tst`, `CVT` → `k_cvt`, `CUS` → `k_cus`, `muVT`/`uVT`/`MCVT` → `k_muvt`, `US` → `k_us`.
+- Tunneling-corrected columns (`<METHOD>/<TUNNEL>`): `/W`, `/WIGNER`, `/ZCT`, `/MEPSAG`, `/SCT`, `/CD-SCSAG`, `/ECKART`, `/OMT`, `/COMT`, `/mOMT`, `/muOMT` to `k_final` (or `k_reverse_final` when `--direction reverse`) when the PyRate run uses the matching method and tunneling option (or override explicitly via repeatable `--column <REF>=<FIELD>`). Note that PyRate's `omt`/`comt`/`muomt` options only optimize over ZCT and SCT (LCT is not implemented), so they reduce to SCT and are not expected to reproduce Polyrate's `/COMT` or `/mOMT` columns when large-curvature tunneling matters.
 
-Exit code: 0 = comparisons present and all required comparisons passed; 1 = quantitative mismatch, missing values/temperatures, or strict-mode unmapped columns; 2 = invalid input, ambiguous reference tables or unsupported units.
+Exit code: 0 = comparisons present and all required comparisons passed; 1 = quantitative mismatch, non-finite/overflow values, missing temperatures, or `--strict` unmapped columns; 2 = invalid input, ambiguous reference tables, or unsupported units.
 
 ## Acceptance gates per feature
 
@@ -43,4 +45,3 @@ Exit code: 0 = comparisons present and all required comparisons passed; 1 = quan
    - `ch5fu40tr1` (`freqsource read`, pre-diagonalized frequencies + explicit curvatures) and `ch5fu40tr2`–`ch5fu40tr6` (`freqsource hessian`, packed/full Cartesian force-constant matrices projected with `PROJCT` and curvature vectors computed via `RPHB`):
    - **Forward `TST` and `CVT` rates**: `0.08%` relative difference across all temperatures (`298–1550 K`), matching Polyrate's 3-significant-digit `.fu15` output.
    - **Forward `CVT/ZCT` and `CVT/SCT` rates**: Across a $1.85 \times 10^5$ low-temperature tunneling enhancement at 298 K up to 1550 K, PyRate's piecewise-linear Kemble WKB + `TPCDSC` small-curvature implementation agrees with Polyrate's quintic-spline integration within `2.1%–8.4%` (`ratio = 0.916–0.979`).
-
