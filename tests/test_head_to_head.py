@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import stat
+import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -191,7 +192,16 @@ def _load_compare_tool(project_root: Path) -> ModuleType:
 
 
 def _write_executable(path: Path, body: str) -> Path:
-    path.write_text(f"#!/usr/bin/env python3\n{body}\n", encoding="utf-8")
+    if sys.platform == "win32":
+        py_path = path.with_suffix(".py")
+        py_path.write_text(f"{body}\n", encoding="utf-8")
+        cmd_path = path.with_suffix(".cmd")
+        cmd_path.write_text(
+            f'@echo off\r\n"{sys.executable}" "{py_path}" %*\r\n',
+            encoding="utf-8",
+        )
+        return cmd_path
+    path.write_text(f"#!{sys.executable}\n{body}\n", encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
     return path
 
@@ -493,7 +503,7 @@ Path("poly.fu6").write_text({CH5_FU15_TEXT!r}, encoding="utf-8")
     # 4. Non-executable file raises PolyrateExecutionError
     non_exec = tmp_path / "not_executable_bin"
     non_exec.write_text("echo hi\n", encoding="utf-8")
-    with pytest.raises(PolyrateExecutionError, match="not executable"):
+    with pytest.raises(PolyrateExecutionError, match="not executable|failed to execute"):
         run_polyrate(dat_path, executable=non_exec)
 
     # 5. Non-zero exit code includes status and stderr diagnostic
@@ -507,7 +517,7 @@ Path("poly.fu6").write_text({CH5_FU15_TEXT!r}, encoding="utf-8")
     # 6. Timeout handling
     slow_exe = _write_executable(
         tmp_path / "slow_polyrate",
-        "import time\ntime.sleep(5.0)",
+        "import time\ntime.sleep(1.5)",
     )
     with pytest.raises(PolyrateExecutionError, match="timed out"):
         run_polyrate(dat_path, executable=slow_exe, timeout_s=0.05)
